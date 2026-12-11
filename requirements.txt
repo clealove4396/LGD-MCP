@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+# 官方 MCP SDK：FastMCP + SSE / Streamable HTTP 传输
+mcp>=1.9,<3

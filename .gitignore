@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 依赖快照（本机兜底用，不进仓库）
+.vendor/
+
+# 运行时产物
+records/*.md
+!records/.gitkeep
+*.log
+_d*.log
+_d*.err
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

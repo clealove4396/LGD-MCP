@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="host-token" content="__HOST_TOKEN__" />
+<title>LGD-MCP · 群面会议室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23007acc'/%3E%3Ccircle cx='11' cy='13' r='3.2' fill='%23fff'/%3E%3Ccircle cx='21' cy='13' r='3.2' fill='%23fff' opacity='.75'/%3E%3Cpath d='M8 24c2-4 4.5-5.4 8-5.4S22 20 24 24' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  /* ================================================================= */
+  /* 主题：默认 VS Code Light+                                          */
+  /* ================================================================= */
+  :root {
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --r: 8px;
+  }
+
+  body[data-theme="light"] {
+    --bg: #f3f3f3;
+    --surface: #ffffff;
+    --surface-2: #f8f8f8;
+    --surface-3: #ececec;
+    --border: #e2e2e2;
+    --border-strong: #d4d4d4;
+    --text: #333333;
+    --text-2: #6e7681;
+    --text-3: #9aa0a6;
+    --accent: #007acc;
+    --accent-hover: #0062a3;
+    --accent-soft: #e5f1f9;
+    --accent-border: #bfd9ea;
+    --success: #388a34;
+    --danger: #d13438;
+    --warn: #bf8803;
+    --shadow: 0 2px 8px rgba(0, 0, 0, .07);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, .10);
+    --on-accent: #ffffff;
+  }
+
+  body[data-theme="dark"] {
+    --bg: #1e1e1e;
+    --bg-top: #252526;
+    --surface: #252526;
+    --surface-2: #2d2d30;
+    --surface-3: #3c3c3c;
+    --border: #353535;
+    --border-strong: #4a4a4a;
+    --text: #d4d4d4;
+    --text-2: #9d9d9d;
+    --text-3: #6e6e6e;
+    --accent: #3794ff;
+    --accent-hover: #4aa3ff;
+    --accent-soft: #10324f;
+    --accent-border: #1f4d74;
+    --success: #89d185;
+    --danger: #f48771;
+    --warn: #cca700;
+    --shadow: 0 2px 10px rgba(0, 0, 0, .45);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
+    --on-accent: #0b1a26;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.5 -apple-system, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .25s, color .25s;
+  }
+
+  /* ================================================================= */
+  /* 顶栏                                                               */
+  /* ================================================================= */
+  header {
+    flex: 0 0 auto;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 13px;
+    white-space: nowrap;
+  }
+  .logo .mark {
+    width: 20px; height: 20px; border-radius: 5px;
+    display: grid; place-items: center;
+    background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 700;
+  }
+  .logo .sub { color: var(--text-3); font-weight: 400; font-size: 11.5px; }
+
+  /* 阶段进度：细线 */
+  .rail { display: flex; gap: 3px; flex: 0 1 260px; }
+  .rail i {
+    flex: 1 1 0; height: 3px; border-radius: 2px;
+    background: var(--surface-3);
+    transition: background .3s;
+  }
+  .rail i.done { background: var(--accent-border); }
+  .rail i.now { background: var(--accent); }
+
+  .hstage {
+    font-size: 12px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .hstage b { color: var(--text); font-weight: 600; }
+
+  .spacer { margin-left: auto; }
+
+  .clock {
+    display: flex; align-items: baseline; gap: 6px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .clock .t {
+    font: 600 15px/1 "SF Mono", ui-monospace, Consolas, monospace;
+    color: var(--text);
+  }
+  .clock.warn .t { color: var(--danger); }
+  .clock.warn { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+  .clock .l { font-size: 10px; color: var(--text-3); }
+
+  .net {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; color: var(--text-2);
+    white-space: nowrap;
+  }
+  .net i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 20%, transparent);
+  }
+  .net.off i { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 20%, transparent); }
+
+  .icon-btn {
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+    font-size: 15px;
+    transition: background .15s, color .15s;
+  }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+
+  /* 主题小点 */
+  .themes { display: flex; gap: 4px; align-items: center; }
+  .themes button {
+    width: 14px; height: 14px; padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    transition: transform .2s;
+  }
+  .themes button:hover { transform: scale(1.2); }
+  .themes button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
+  .themes button[data-theme="light"] { background: linear-gradient(135deg, #ffffff 50%, #007acc 50%); }
+  .themes button[data-theme="dark"]  { background: linear-gradient(135deg, #1e1e1e 50%, #3794ff 50%); }
+
+  /* 语言切换 */
+  .lang {
+    display: flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .lang button {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 8px;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .lang button:hover { background: var(--surface-2); }
+  .lang button.on { background: var(--accent-soft); color: var(--accent); }
+
+  /* 设置里的复选项 */
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-2);
+    cursor: pointer;
+    line-height: 1.5;
+  }
+  .check input { margin: 2px 0 0; width: 14px; height: 14px; accent-color: var(--accent); }
+
+
+  /* ================================================================= */
+  /* 主体：左侧会议室 + 右侧面板                                         */
+  /* ================================================================= */
+  .main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+  }
+
+  .room {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* 会控条 */
+  .bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .step-chip {
+    font: 600 10px/1 "SF Mono", ui-monospace, monospace;
+    letter-spacing: .5px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 4px 7px;
+    white-space: nowrap;
+  }
+  .bar .title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .bar .sub {
+    font-size: 11.5px;
+    color: var(--text-2);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar .grow { flex: 1 1 auto; min-width: 8px; }
+
+  .primary {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, transform .1s;
+  }
+  .primary:hover { background: var(--accent-hover); }
+  .primary:active { transform: scale(.98); }
+  .primary:disabled {
+    background: var(--surface-3);
+    color: var(--text-3);
+    cursor: default;
+    transform: none;
+  }
+  .primary.danger { background: var(--danger); }
+  .primary.danger:hover { background: color-mix(in srgb, var(--danger) 84%, #000); }
+
+  /* 宫格 */
+  .grid {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+    overflow: hidden;
+  }
+  .tile:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .tile.speaking {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+  }
+  .tile.speaking::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
+  .tile.offline { opacity: .55; }
+
+  .tile .ava {
+    width: 88px; height: 88px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 34px; font-weight: 600;
+    color: var(--text-2);
+    background-color: var(--surface-3);
+    background-size: cover;
+    background-position: center;
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+    transition: box-shadow .2s;
+  }
+  .tile.speaking .ava {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-soft);
+  }
+
+  .tile .nm { font-size: 13.5px; font-weight: 600; text-align: center; }
+  .tile .stt {
+    font-size: 11.5px;
+    color: var(--text-2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tile .stt .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-3);
+  }
+  .tile.online .stt .dot { background: var(--success); }
+
+  .tile .badge-tk {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  }
+
+  .tile .said {
+    position: static;
+    margin-top: 2px;
+    max-width: 82%;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-2);
+    text-align: center;
+    max-height: 36px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    opacity: .85;
+  }
+
+  .grid-empty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text-3);
+    font-size: 13px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+  }
+  .grid-empty span { font-size: 11.5px; }
+
+  .tile .empty-tip {
+    color: var(--text-3);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* ================================================================= */
+  /* 右侧面板                                                            */
+  /* ================================================================= */
+  .side {
+    flex: 0 0 340px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+  }
+  .side-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .side-head .x { margin-left: auto; }
+
+  .side-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  /* 聊天 */
+  .chat { display: flex; flex-direction: column; gap: 9px; }
+  .msg { display: flex; flex-direction: column; gap: 2px; max-width: 92%; }
+  .msg .who {
+    font-size: 10.5px; color: var(--text-3);
+    display: flex; gap: 5px; align-items: baseline;
+  }
+  .msg .who .role {
+    font-size: 9px; padding: 0 4px; border-radius: 3px;
+    background: var(--surface-3); color: var(--text-2);
+  }
+  .msg .bubble {
+    font-size: 12.5px; line-height: 1.6;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+  }
+  .msg.system { align-self: center; max-width: 96%; }
+  .msg.system .bubble {
+    background: transparent;
+    border: none;
+    color: var(--text-3);
+    font-size: 11.5px;
+    text-align: center;
+    padding: 2px 6px;
+  }
+  .msg.host { align-self: flex-end; }
+  .msg.host .bubble {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--text);
+  }
+  .msg.timekeeper .bubble {
+    background: color-mix(in srgb, var(--warn) 10%, transparent);
+    border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  }
+
+  .composer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .composer.big textarea {
+    height: 190px;
+    min-height: 190px;
+  }
+
+  input[type="text"], input[type="number"], select, textarea {
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 9px;
+    width: 100%;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  textarea { resize: vertical; line-height: 1.55; }
+
+  .composer textarea {
+    flex: 1 1 auto;
+    height: 96px;
+    min-height: 96px;
+    max-height: 300px;
+    resize: none;
+    padding: 8px 10px;
+    line-height: 1.6;
+  }
+  .btn-send {
+    flex: 0 0 auto;
+    font: inherit; font-size: 12px; font-weight: 600;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: none; border-radius: 6px;
+    padding: 0 14px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-send:hover { background: var(--accent-hover); }
+
+  /* 成员列表 */
+  .member {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .member:hover { background: var(--surface-2); }
+  .member .ava {
+    width: 30px; height: 30px; flex: 0 0 auto;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 600;
+    color: var(--text-2);
+    background-color: var(--surface-3);
+    background-size: cover; background-position: center;
+  }
+  .member .info { min-width: 0; flex: 1 1 auto; }
+  .member .nm {
+    font-size: 12.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .member .sub { font-size: 10.5px; color: var(--text-3); }
+  .member .tk { font-size: 10px; color: var(--warn); }
+
+  /* 通用块 */
+  .lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin: 12px 0 6px;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .lbl:first-child { margin-top: 0; }
+
+  .box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    max-height: 260px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .box.mono { font-family: "SF Mono", ui-monospace, Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  .ghost {
+    font: inherit; font-size: 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .ghost:hover { background: var(--surface-2); border-color: var(--accent-border); }
+  .ghost.danger:hover { color: var(--danger); border-color: var(--danger); }
+
+  .ava-big {
+    width: 64px; height: 64px; flex: 0 0 auto;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 24px; font-weight: 600;
+    color: var(--text-2);
+    background-color: var(--surface-3);
+    background-size: cover; background-position: center;
+    border: 1px solid var(--border);
+  }
+
+  .note-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .note-item summary {
+    cursor: pointer;
+    padding: 7px 9px;
+    font-size: 12px;
+    list-style: none;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .note-item summary::-webkit-details-marker { display: none; }
+  .note-item summary .tag { margin-left: auto; font-size: 10px; color: var(--text-3); }
+  .note-item .content {
+    margin: 0; padding: 8px 10px 10px;
+    font-size: 11.5px; line-height: 1.65;
+    white-space: pre-wrap;
+    border-top: 1px solid var(--border);
+    color: var(--text-2);
+  }
+
+  .arch {
+    font: 11.5px/1.6 "SF Mono", Consolas, monospace;
+    color: var(--accent);
+    word-break: break-all;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+
+  .draft-tag {
+    font-size: 10.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .draft-tag.dirty { color: var(--warn); }
+
+  /* 计时设置 */
+  .timerbox { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .timerbox label { display: block; font-size: 10.5px; color: var(--text-3); margin-bottom: 3px; }
+
+  /* ================================================================= */
+  /* 底部工具栏                                                          */
+  /* ================================================================= */
+  .dock {
+    flex: 0 0 auto;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .dock button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 62px;
+    height: 44px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .dock button:hover { background: var(--surface-2); color: var(--text); }
+  .dock button.on { background: var(--accent-soft); color: var(--accent); }
+  .dock button .ico {
+    width: 17px; height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dock .sep {
+    width: 1px; height: 24px;
+    background: var(--border);
+    margin: 0 4px;
+  }
+  .dock button.leave { color: var(--danger); }
+  .dock button.leave:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+  /* ================================================================= */
+  /* 弹层                                                               */
+  /* ================================================================= */
+  .sheet {
+    position: fixed; inset: 0; z-index: 50;
+    display: none; place-items: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, .35);
+  }
+  .sheet.on { display: grid; animation: fadeIn .15s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .sheet .card {
+    width: min(430px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    padding: 20px 22px 22px;
+    animation: popIn .22s var(--spring) both;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+  }
+  .sheet h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+  .sheet .sub { font-size: 11.5px; color: var(--text-3); margin-bottom: 16px; }
+
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 78px;
+    transform: translateX(-50%) translateY(8px);
+    background: var(--text);
+    color: var(--surface);
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 60;
+    max-width: 80vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--surface); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  @media (max-width: 1180px) {
+    .side { flex-basis: 300px; }
+    .rail { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <div class="logo">
+    <span class="mark" id="brandMark">群</span>
+    <span>LGD-MCP</span>
+    <span class="sub" id="brandSub">群面会议室</span>
+  </div>
+  <div class="rail" id="rail"></div>
+  <div class="hstage" id="hstage">STEP 1 / 10 · <b>会前筹备</b></div>
+  <div class="spacer"></div>
+  <div class="clock" id="clock">
+    <span class="t" id="clockText">--:--</span>
+    <span class="l" id="clockLabel">未开始</span>
+  </div>
+  <div class="net" id="net"><i></i><span id="netText">已连接</span></div>
+  <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
+</header>
+
+<div class="main">
+  <section class="room">
+    <div class="bar">
+      <span class="step-chip" id="stepChip">STEP 1 / 10</span>
+      <span class="title" id="stageTitle">会前筹备</span>
+      <span class="sub" id="stageSub">录入本场群面资料</span>
+      <span class="grow"></span>
+      <button class="primary" id="btnMain">下一步</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="side">
+    <div class="side-head">
+      <span id="sideTitle">发言</span>
+      <button class="icon-btn x" id="sideBack" style="display:none" title="Back">←</button>
+    </div>
+    <div class="side-body" id="sideBody"></div>
+    <div class="composer" id="composer">
+      <textarea id="input" placeholder="以主持人身份发言，Enter 发送"></textarea>
+      <button class="btn-send" id="btnSend">发送</button>
+    </div>
+  </aside>
+</div>
+
+<footer class="dock">
+  <button data-tab="chat" class="on">
+    <svg class="ico" viewBox="0 0 16 16"><path d="M2.5 3.2h11v8.1H6.6L2.5 14z"/></svg>
+    <span id="tabChat">发言</span>
+  </button>
+  <button data-tab="members">
+    <svg class="ico" viewBox="0 0 16 16"><circle cx="6" cy="5.4" r="2.3"/><path d="M2.2 13c.5-2.4 2-3.6 3.8-3.6S9.3 10.6 9.8 13"/><path d="M10.6 4.1a2.1 2.1 0 010 4.1M11.4 9.6c1.4.3 2.3 1.4 2.7 3.1"/></svg>
+    <span id="tabMembers">成员</span>
+  </button>
+  <button data-tab="brief">
+    <svg class="ico" viewBox="0 0 16 16"><path d="M4 2.2h5.4L13 5.8v8H4z"/><path d="M9.2 2.4v3.5h3.5"/></svg>
+    <span id="tabBrief">资料</span>
+  </button>
+  <button data-tab="notes">
+    <svg class="ico" viewBox="0 0 16 16"><path d="M3 12.8l1-3.3 6.6-6.6 2.5 2.5-6.6 6.6z"/><path d="M9.4 4.1l2.5 2.5"/></svg>
+    <span id="tabNotes">笔记</span>
+  </button>
+  <button data-tab="prompt">
+    <svg class="ico" viewBox="0 0 16 16"><path d="M5.6 4.4L2.4 8l3.2 3.6M10.4 4.4L13.6 8l-3.2 3.6"/></svg>
+    <span id="tabPrompt">提示词</span>
+  </button>
+  <div class="sep"></div>
+  <button data-tab="archive">
+    <svg class="ico" viewBox="0 0 16 16"><rect x="2.4" y="3" width="11.2" height="3.2" rx=".6"/><path d="M3.4 6.2v6.6h9.2V6.2M6.3 8.6h3.4"/></svg>
+    <span id="tabArchive">归档</span>
+  </button>
+  <button id="btnSettings2">
+    <svg class="ico" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M4 4l1.1 1.1M10.9 10.9L12 12M12 4l-1.1 1.1M5.1 10.9L4 12"/></svg>
+    <span id="tabSettings">设置</span>
+  </button>
+</footer>
+
+<div class="sheet" id="sheet">
+  <div class="card">
+    <h3 id="setTitle">场控设置</h3>
+    <div class="sub" id="setSub">计时、自动推进与重置。</div>
+
+    <div class="lbl" id="setLookLabel">外观</div>
+    <div class="row" style="gap:14px;align-items:center;">
+      <div class="themes" id="themes">
+        <button data-theme="light" class="on" aria-label="Light"></button>
+        <button data-theme="dark" aria-label="Dark"></button>
+      </div>
+      <div class="lang" id="lang">
+        <button data-lang="zh" class="on">中</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <div class="lbl" id="setTimerLabel">各环节倒计时（秒）</div>
+    <div class="timerbox">
+      <div><label for="tElection" id="lblElection">计时员竞选</label><input type="number" id="tElection" min="0" step="5" /></div>
+      <div><label for="tReading" id="lblReading">读题思考</label><input type="number" id="tReading" min="0" step="10" /></div>
+      <div><label for="tRound" id="lblRound">轮流发言</label><input type="number" id="tRound" min="0" step="10" /></div>
+      <div><label for="tFree" id="lblFree">自由讨论</label><input type="number" id="tFree" min="0" step="10" /></div>
+    </div>
+    <label class="check" for="tAuto">
+      <input type="checkbox" id="tAuto" />
+      <span id="lblAuto">阶段超时后自动推进（更接近真实群面的时间压力）</span>
+    </label>
+    <div class="row" style="margin-top:10px;">
+      <button class="primary" id="btnTimer">应用</button>
+    </div>
+
+    <div class="lbl" id="setDangerLabel">危险操作</div>
+    <div class="row">
+      <button class="ghost danger" id="btnReset">重置会议室</button>
+    </div>
+
+    <div class="row" style="margin-top:18px;justify-content:flex-end;">
+      <button class="ghost" id="btnCloseSheet">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="sheet" id="confirmSheet">
+  <div class="card">
+    <h3 id="cfTitle">确认</h3>
+    <div class="sub" id="cfSub"></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:20px;">
+      <button class="ghost" id="cfCancel">取消</button>
+      <button class="primary" id="cfOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = null, meta = null;
+  var curTab = "chat";
+  var personId = null;
+  var renderedMsgs = 0;
+  var tileSig = "";
+  var lastClock = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* -------------------------- 双语 -------------------------- */
+  var STAGE_NAME = {
+    zh: {
+      PREPARE: "会前筹备", NOTIFY_AND_CHECKIN: "通知签到", RESUME_COLLECTION: "简历收集",
+      HOST_BRIEFING: "规则宣讲", TIMEKEEPER_ELECTION: "计时员竞选", MATERIAL_AND_TIMER: "资料与计时",
+      READING_AND_THINKING: "读题思考", ROUND_ROBIN: "轮流发言", FREE_DISCUSSION: "自由讨论",
+      ARCHIVED_AND_DISMISSED: "归档解散"
+    },
+    en: {
+      PREPARE: "Preparation", NOTIFY_AND_CHECKIN: "Check-in", RESUME_COLLECTION: "Resumes",
+      HOST_BRIEFING: "Briefing", TIMEKEEPER_ELECTION: "Timekeeper Election", MATERIAL_AND_TIMER: "Materials & Timing",
+      READING_AND_THINKING: "Reading", ROUND_ROBIN: "Round Robin", FREE_DISCUSSION: "Free Discussion",
+      ARCHIVED_AND_DISMISSED: "Archived"
+    }
+  };
+
+  var STAGE_DESC = {
+    zh: {
+      PREPARE: "等待主持人录入本场群面资料",
+      NOTIFY_AND_CHECKIN: "参会 Agent 接入并完成签到",
+      RESUME_COLLECTION: "参会 Agent 提交个人简历与背景设定",
+      HOST_BRIEFING: "主持人宣读规则并下发写作与行动规范",
+      TIMEKEEPER_ELECTION: "限时发言争取，最终由主持人指定",
+      MATERIAL_AND_TIMER: "下发群面资料，设定各环节时长",
+      READING_AND_THINKING: "静默阅读资料并记录内部笔记，禁止公开发言",
+      ROUND_ROBIN: "按签到顺序依次发言，说完自动交由下一位",
+      FREE_DISCUSSION: "自由发言与交锋，并收敛出本场结论",
+      ARCHIVED_AND_DISMISSED: "本场记录已归档，会议结束"
+    },
+    en: {
+      PREPARE: "Waiting for the host to load this session's material",
+      NOTIFY_AND_CHECKIN: "Agents connect and check in",
+      RESUME_COLLECTION: "Agents submit resumes and background",
+      HOST_BRIEFING: "Host briefs the rules and distributes the written norms",
+      TIMEKEEPER_ELECTION: "Candidates make a short pitch; the host decides",
+      MATERIAL_AND_TIMER: "Material is issued and stage durations are set",
+      READING_AND_THINKING: "Read silently and take private notes; no public speech",
+      ROUND_ROBIN: "Speak in check-in order; the turn passes on automatically",
+      FREE_DISCUSSION: "Open discussion and convergence to a conclusion",
+      ARCHIVED_AND_DISMISSED: "Record archived; session closed"
+    }
+  };
+
+  var STATUS_NAME = {
+    zh: { online: "在线", resume_submitted: "已交简历", thinking: "思考中", speaking: "发言中", waiting: "等待中", eliminated: "已淘汰" },
+    en: { online: "Online", resume_submitted: "Resume in", thinking: "Thinking", speaking: "Speaking", waiting: "Waiting", eliminated: "Removed" }
+  };
+
+  var I18N = {
+    zh: {
+      brand_sub: "群面会议室", brand_mark: "群",
+      connected: "已连接", disconnected: "未连接",
+      clock_left: "剩余", clock_none: "无计时", clock_closed: "已关闭",
+      tab_chat: "发言", tab_members: "成员", tab_brief: "资料",
+      tab_notes: "笔记", tab_prompt: "提示词", tab_archive: "归档", tab_settings: "设置",
+      side_chat: "发言记录 · {n}", side_members: "参会成员", side_brief: "资料与规范",
+      side_notes: "内部思考笔记", side_prompt: "当前提示词", side_archive: "归档",
+      ph_host: "以主持人身份发言，Enter 发送",
+      ph_brief: "宣讲稿：宣读规则、下发规范、推选计时员（Enter 发送，Shift+Enter 换行）",
+      empty_tile: "暂无参会者", empty_hint: "外部 Agent 通过 MCP 客户端连入并签到后，将显示于此",
+      tk_badge: "⏱ 计时员",
+      act_timekeeper_pick: "请在宫格中指定计时员",
+      act_next: "下一步", act_start_election: "开启计时员竞选", act_close_election: "结束竞选",
+      act_turn_next: "下一位", act_to_free: "进入自由讨论", act_done: "本场已结束",
+      sub_election_open: "已发言 {spoke} / {total} · 有意者请发言",
+      sub_election_closed: "窗口已关闭 · 点击头像指定计时员（未发言者同样可选）",
+      sub_round_cur: "当前发言者：{name}",
+      sub_round_done: "本轮发言已全部完成，可进入自由讨论",
+      set_title: "场控设置", set_sub: "外观、计时、自动推进与重置。",
+      set_look: "外观",
+      set_timers: "各环节倒计时（秒）",
+      lbl_election: "计时员竞选", lbl_reading: "读题思考", lbl_round: "轮流发言", lbl_free: "自由讨论",
+      lbl_auto: "阶段超时后自动推进（更接近真实群面的时间压力）",
+      set_apply: "应用", set_danger: "危险操作", set_reset: "重置会议室", set_close: "关闭",
+      cf_ok: "确认", cf_cancel: "取消",
+      cf_advance_title: "推进至「{stage}」？",
+      cf_advance_sub: "当前阶段「{cur}」将结束，状态机不支持回退。",
+      cf_advance_ok: "推进",
+      cf_election_title: "开启计时员竞选？",
+      cf_election_sub: "窗口 {sec} 秒。未发言者不会被淘汰，最终由你指定。",
+      cf_election_ok: "开启",
+      cf_close_title: "提前结束竞选？",
+      cf_close_sub: "窗口将立即关闭，未发言者仍可被指定为计时员。",
+      cf_close_ok: "结束竞选",
+      cf_turn_title: "交由下一位？",
+      cf_turn_sub: "当前发言者「{name}」的轮次将结束。",
+      cf_turn_ok: "下一位",
+      cf_free_title: "进入自由讨论？",
+      cf_free_sub: "本轮发言已全部完成。",
+      cf_free_ok: "进入",
+      cf_archive_title: "归档并解散？",
+      cf_archive_sub: "将写出 Markdown 记录至 records/，本场不可继续。",
+      cf_archive_ok: "归档解散",
+      cf_reset_title: "重置会议室？",
+      cf_reset_sub: "内存中的全部状态将被清空，历史记录仅保留在 records/。",
+      cf_reset_ok: "重置",
+      toast_saved: "已保存", toast_saved_item: "{item}已保存", toast_fail: "保存失败",
+      toast_imported: "已导入《{name}》，请记得保存", toast_drop: "已丢弃草稿",
+      toast_draft: "草稿未保存", toast_synced: "已同步",
+      toast_file_big: "文件过大（超过 2MB）", toast_read_fail: "读取文件失败",
+      toast_tk: "{name} 已担任本场计时员", toast_reset: "会议室已重置",
+      toast_archived: "已归档：{path}", toast_archive_ok: "已归档",
+      draft_note: "当前不在读题阶段，服务端仅接受读题阶段提交的笔记；此处仍可编辑草稿。",
+      notes_empty: "暂无笔记", resume_label: "简历 / 背景设定", resume_ph: "背景、擅长领域、短板、工作习惯…",
+      avatar: "头像", upload: "上传头像", reset_avatar: "恢复默认", nickname: "昵称", info: "资料",
+      material_label: "群面资料 · 案例 / 任务 / 约束",
+      material_ph: "粘贴案例、任务与约束，或导入 txt / md 文件…",
+      norms_label: "宣讲材料 · 写作与行动规范",
+      norms_ph: "宣讲时下发的规则，可在此编辑草稿…",
+      save: "保存", import_btn: "导入 .txt / .md", drop_draft: "丢弃草稿",
+      send: "发送",
+      archive_file: "本场记录文件", archive_none: "（尚未归档）", export_now: "立即导出", export_go: "导出并解散",
+      no_person: "暂无参会者"
+    },
+    en: {
+      brand_sub: "Group Interview Room", brand_mark: "G",
+      connected: "Connected", disconnected: "Offline",
+      clock_left: "Left", clock_none: "No timer", clock_closed: "Closed",
+      tab_chat: "Chat", tab_members: "People", tab_brief: "Brief",
+      tab_notes: "Notes", tab_prompt: "Prompt", tab_archive: "Archive", tab_settings: "Settings",
+      side_chat: "Discussion · {n}", side_members: "Participants", side_brief: "Material & Norms",
+      side_notes: "Private Thinking Notes", side_prompt: "Current Prompt", side_archive: "Archive",
+      ph_host: "Speak as host — Enter to send",
+      ph_brief: "Briefing: rules, norms, timekeeper pitch (Enter to send, Shift+Enter for newline)",
+      empty_tile: "No participants yet", empty_hint: "Agents appear here once they connect over MCP and check in",
+      tk_badge: "⏱ Timekeeper",
+      act_timekeeper_pick: "Pick a timekeeper on the grid",
+      act_next: "Next", act_start_election: "Start timekeeper election", act_close_election: "End election",
+      act_turn_next: "Next speaker", act_to_free: "Enter free discussion", act_done: "Session closed",
+      sub_election_open: "{spoke} / {total} have pitched · anyone may speak up",
+      sub_election_closed: "Window closed · click an avatar to assign (non-speakers eligible)",
+      sub_round_cur: "Now speaking: {name}",
+      sub_round_done: "Everyone has spoken; ready for free discussion",
+      set_title: "Session Controls", set_sub: "Appearance, timers, auto-advance and reset.",
+      set_look: "Appearance",
+      set_timers: "Stage durations (seconds)",
+      lbl_election: "Election", lbl_reading: "Reading", lbl_round: "Round robin", lbl_free: "Free discussion",
+      lbl_auto: "Auto-advance when a stage times out (closer to a real interview's time pressure)",
+      set_apply: "Apply", set_danger: "Danger zone", set_reset: "Reset room", set_close: "Close",
+      cf_ok: "Confirm", cf_cancel: "Cancel",
+      cf_advance_title: "Advance to “{stage}”?",
+      cf_advance_sub: "The current stage “{cur}” will end. The state machine does not roll back.",
+      cf_advance_ok: "Advance",
+      cf_election_title: "Start the timekeeper election?",
+      cf_election_sub: "Window {sec}s. Nobody is eliminated for staying silent; you assign the role.",
+      cf_election_ok: "Start",
+      cf_close_title: "End the election early?",
+      cf_close_sub: "The window closes immediately; silent candidates remain eligible.",
+      cf_close_ok: "End election",
+      cf_turn_title: "Pass to the next speaker?",
+      cf_turn_sub: "The turn of “{name}” will end.",
+      cf_turn_ok: "Next speaker",
+      cf_free_title: "Enter free discussion?",
+      cf_free_sub: "Everyone has completed their round-robin turn.",
+      cf_free_ok: "Enter",
+      cf_archive_title: "Archive and dismiss?",
+      cf_archive_sub: "A Markdown record is written to records/. The session cannot continue.",
+      cf_archive_ok: "Archive",
+      cf_reset_title: "Reset the room?",
+      cf_reset_sub: "All in-memory state is cleared. Only records/ keeps the history.",
+      cf_reset_ok: "Reset",
+      toast_saved: "Saved", toast_saved_item: "{item} saved", toast_fail: "Save failed",
+      toast_imported: "Imported “{name}” — remember to save", toast_drop: "Draft discarded",
+      toast_draft: "Unsaved draft", toast_synced: "In sync",
+      toast_file_big: "File too large (over 2MB)", toast_read_fail: "Could not read the file",
+      toast_tk: "{name} is now the timekeeper", toast_reset: "Room reset",
+      toast_archived: "Archived: {path}", toast_archive_ok: "Archived",
+      draft_note: "Not in the reading stage — the server only accepts notes during reading. You can still draft here.",
+      notes_empty: "No notes yet", resume_label: "Resume / Background", resume_ph: "Background, strengths, gaps, working style…",
+      avatar: "Avatar", upload: "Upload avatar", reset_avatar: "Reset", nickname: "Display name", info: "Details",
+      material_label: "Case material · case / task / constraints",
+      material_ph: "Paste the case, task and constraints, or import a txt / md file…",
+      norms_label: "Briefing material · written & behavioural norms",
+      norms_ph: "The norms you distribute during the briefing…",
+      save: "Save", import_btn: "Import .txt / .md", drop_draft: "Discard draft",
+      send: "Send",
+      archive_file: "Session record", archive_none: "(not archived yet)", export_now: "Export now", export_go: "Export & dismiss",
+      no_person: "No participants"
+    }
+  };
+
+  var LANG = "zh";
+  try { LANG = localStorage.getItem("mgi-lang") || "zh"; } catch (e) {}
+
+  function t(key, vars) {
+    var dict = I18N[LANG] || I18N.zh;
+    var s = dict[key];
+    if (s == null) s = I18N.zh[key];
+    if (s == null) return key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(vars[k]);
+      });
+    }
+    return s;
+  }
+
+  function stageName(v) {
+    return (STAGE_NAME[LANG] || STAGE_NAME.zh)[v] || v;
+  }
+
+  function statusName(v) {
+    return (STATUS_NAME[LANG] || STATUS_NAME.zh)[v] || v;
+  }
+
+  function applyLang(lang) {
+    LANG = lang;
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    try { localStorage.setItem("mgi-lang", lang); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) {
+      b.classList.toggle("on", b.dataset.lang === lang);
+    });
+    // 静态文案
+    var map = {
+      brandSub: "brand_sub", brandMark: "brand_mark",
+      tabChat: "tab_chat", tabMembers: "tab_members", tabBrief: "tab_brief",
+      tabNotes: "tab_notes", tabPrompt: "tab_prompt", tabArchive: "tab_archive", tabSettings: "tab_settings",
+      setTitle: "set_title", setSub: "set_sub", setLookLabel: "set_look", setTimerLabel: "set_timers",
+      lblElection: "lbl_election", lblReading: "lbl_reading", lblRound: "lbl_round", lblFree: "lbl_free",
+      lblAuto: "lbl_auto", setDangerLabel: "set_danger", btnReset: "set_reset", btnCloseSheet: "set_close",
+      btnTimer: "set_apply", btnSend: "send"
+    };
+    Object.keys(map).forEach(function (id) {
+      var el = $(id);
+      if (el) el.textContent = t(map[id]);
+    });
+    $("input").placeholder = t("ph_host");
+    // 缓存签名要清掉，否则切语言后宫格不会重绘
+    tileSig = "";
+    if (state) {
+      renderHeader(); renderBar(); renderTiles(); renderSide();
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) {
+    b.addEventListener("click", function () { applyLang(b.dataset.lang); });
+  });
+
+  if (LANG !== "zh" && LANG !== "en") LANG = "zh";
+  Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) {
+    b.classList.toggle("on", b.dataset.lang === LANG);
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function toast(t) {
+    var el = $("toast");
+    el.textContent = t;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 1800);
+  }
+
+  // 主持人令牌：服务端渲染页面时注入。Agent 拿不到它，也没有必要拿。
+  var HOST_TOKEN = (document.querySelector('meta[name="host-token"]') || {}).content || "";
+
+  async function api(path, body) {
+    var opt = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Host-Token": HOST_TOKEN }
+    };
+    if (body !== undefined) opt.body = JSON.stringify(body);
+    var r = await fetch(path, opt);
+    var data = await r.json().catch(function () { return {}; });
+    if (!r.ok) {
+      toast(data.detail ? String(data.detail) : ("请求失败 " + r.status));
+      throw new Error(r.status);
+    }
+    return data;
+  }
+
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+  }
+
+  // 统一确认弹窗：所有「会推进状态」的操作都过这里
+  function confirmAction(opts) {
+    return new Promise(function (resolve) {
+      var sheet = $("confirmSheet");
+      var okBtn = $("cfOk");
+      $("cfTitle").textContent = opts.title;
+      $("cfSub").textContent = opts.sub || "";
+      okBtn.textContent = opts.ok || "确认";
+      okBtn.classList.toggle("danger", !!opts.danger);
+
+      function finish(v) {
+        sheet.classList.remove("on");
+        okBtn.removeEventListener("click", onOk);
+        $("cfCancel").removeEventListener("click", onCancel);
+        sheet.removeEventListener("click", onBg);
+        resolve(v);
+      }
+      function onOk() { finish(true); }
+      function onCancel() { finish(false); }
+      function onBg(e) { if (e.target === sheet) finish(false); }
+
+      okBtn.addEventListener("click", onOk);
+      $("cfCancel").addEventListener("click", onCancel);
+      sheet.addEventListener("click", onBg);
+      sheet.classList.add("on");
+      okBtn.focus();
+    });
+  }
+
+  function hueOf(id, i) {
+    var num = parseInt(String(id).replace(/\D/g, ""), 10);
+    return ((isNaN(num) ? i + 1 : num) * 137.5) % 360;
+  }
+
+  /* ------------------ 通用文本编辑器：草稿 + 导入 + 保存 ------------------ */
+  function editorBlock(o) {
+    var id = o.id;
+    return '<div class="lbl">' + esc(o.label || "") + "</div>"
+      + '<textarea id="' + id + '" style="height:' + (o.height || 170) + 'px" placeholder="'
+      + esc(o.placeholder || "") + '"></textarea>'
+      + '<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">'
+      + '<button class="primary" data-save="' + id + '" style="padding:6px 14px">保存</button>'
+      + '<button class="ghost" data-imp="' + id + '">导入 .txt / .md</button>'
+      + '<button class="ghost" data-clr="' + id + '">丢弃草稿</button>'
+      + '<input type="file" id="f_' + id + '" accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none">'
+      + '<span class="draft-tag" id="t_' + id + '">—</span>'
+      + "</div>";
+  }
+
+  function setTag(el, text, dirty) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("dirty", !!dirty);
+  }
+
+  function bindEditor(o) {
+    var ta = document.getElementById(o.id);
+    var tag = document.getElementById("t_" + o.id);
+    if (!ta) return;
+
+    var serverVal = o.value || "";
+    var draft = null;
+    try { draft = localStorage.getItem(o.draftKey); } catch (e) {}
+    var useDraft = draft != null && draft !== serverVal;
+
+    ta.value = useDraft ? draft : serverVal;
+    setTag(tag, useDraft ? t("toast_draft") : t("toast_synced"), useDraft);
+
+    ta.addEventListener("input", function () {
+      try { localStorage.setItem(o.draftKey, ta.value); } catch (e) {}
+      setTag(tag, t("toast_draft"), true);
+    });
+
+    var saveBtn = document.querySelector('[data-save="' + o.id + '"]');
+    if (saveBtn) {
+      saveBtn.addEventListener("click", async function () {
+        saveBtn.disabled = true;
+        try {
+          await o.save(ta.value);
+          try { localStorage.removeItem(o.draftKey); } catch (e) {}
+          setTag(tag, t("toast_saved"), false);
+          toast(t("toast_saved_item", { item: o.label || "" }));
+          await tick();
+        } catch (e) {
+          setTag(tag, t("toast_fail"), true);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+    }
+
+    var impBtn = document.querySelector('[data-imp="' + o.id + '"]');
+    var fileInput = document.getElementById("f_" + o.id);
+    if (impBtn && fileInput) {
+      impBtn.addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.size > 2 * 1024 * 1024) { toast(t("toast_file_big")); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          ta.value = String(reader.result || "");
+          try { localStorage.setItem(o.draftKey, ta.value); } catch (e) {}
+          setTag(tag, t("toast_imported", { name: f.name }), true);
+        };
+        reader.onerror = function () { toast(t("toast_read_fail")); };
+        reader.readAsText(f, "utf-8");
+      });
+    }
+
+    var clrBtn = document.querySelector('[data-clr="' + o.id + '"]');
+    if (clrBtn) {
+      clrBtn.addEventListener("click", function () {
+        try { localStorage.removeItem(o.draftKey); } catch (e) {}
+        ta.value = serverVal;
+        setTag(tag, t("toast_drop"), false);
+      });
+    }
+  }
+
+  // 头像：裁正方形压到 160
+  function pickImage(file, cb) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var size = 160;
+      var c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      var ctx = c.getContext("2d");
+      var s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); cb(""); };
+    img.src = url;
+  }
+
+  /* -------------------------- 主题 -------------------------- */
+  function applyTheme(name) {
+    document.body.dataset.theme = name;
+    try { localStorage.setItem("mgi-theme-v4", name); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("#themes button"), function (b) {
+      b.classList.toggle("on", b.dataset.theme === name);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#themes button"), function (b) {
+    b.addEventListener("click", function () { applyTheme(b.dataset.theme); });
+  });
+  try { var sv = localStorage.getItem("mgi-theme-v4"); if (sv) applyTheme(sv); } catch (e) {}
+
+  /* -------------------------- 顶栏 -------------------------- */
+  function renderHeader() {
+    var idx = meta.stage_index, total = meta.stages.length;
+
+    var rail = $("rail");
+    if (rail.childElementCount !== total) {
+      rail.innerHTML = "";
+      for (var i = 0; i < total; i++) rail.appendChild(document.createElement("i"));
+    }
+    Array.prototype.forEach.call(rail.children, function (el, i) {
+      el.className = i < idx ? "done" : i === idx ? "now" : "";
+    });
+
+    $("hstage").innerHTML = "STEP " + (idx + 1) + " / " + total + " · <b>"
+      + esc(stageName(state.stage)) + "</b>";
+
+    var timed = meta.timed_stages.indexOf(state.stage) >= 0;
+    var remain = state.timer.current_phase_remaining;
+    var closedElection = state.stage === "TIMEKEEPER_ELECTION" && meta.election.closed;
+
+    var txt, lbl, warn = false;
+    if (closedElection) { txt = "00:00"; lbl = t("clock_closed"); }
+    else if (!timed) { txt = "--:--"; lbl = t("clock_none"); }
+    else { txt = fmt(remain); lbl = t("clock_left"); warn = remain <= 10; }
+
+    if (txt !== lastClock) { $("clockText").textContent = txt; lastClock = txt; }
+    $("clockLabel").textContent = lbl;
+    $("clock").classList.toggle("warn", warn && remain > 0);
+  }
+
+  /* -------------------------- 会控条 -------------------------- */
+  function stageAction() {
+    var s = state.stage;
+    var curves = meta.stages;
+    var idx = meta.stage_index;
+    var nextLabel = idx + 1 < curves.length ? stageName(curves[idx + 1].value) : "—";
+    var curLabel = stageName(curves[idx].value);
+
+    if (s === "HOST_BRIEFING") {
+      return {
+        label: t("act_start_election"),
+        confirm: {
+          title: t("cf_election_title"),
+          sub: t("cf_election_sub", { sec: state.timer.election_seconds }),
+          ok: t("cf_election_ok")
+        },
+        run: function () { return api("/api/election/start", {}); }
+      };
+    }
+    if (s === "TIMEKEEPER_ELECTION") {
+      if (!meta.election.closed) {
+        return {
+          label: t("act_close_election"),
+          confirm: {
+            title: t("cf_close_title"),
+            sub: t("cf_close_sub"),
+            ok: t("cf_close_ok")
+          },
+          run: function () { return api("/api/election/close", {}); }
+        };
+      }
+      return { label: t("act_timekeeper_pick"), disabled: true };
+    }
+    if (s === "ROUND_ROBIN") {
+      if (state.current_speaker_id) {
+        var cur = state.participants[state.current_speaker_id];
+        return {
+          label: t("act_turn_next"),
+          confirm: {
+            title: t("cf_turn_title"),
+            sub: t("cf_turn_sub", { name: cur ? cur.name : "—" }),
+            ok: t("cf_turn_ok")
+          },
+          run: function () { return api("/api/advance", {}); }
+        };
+      }
+      return {
+        label: t("act_to_free"),
+        confirm: {
+          title: t("cf_free_title"),
+          sub: t("cf_free_sub"),
+          ok: t("cf_free_ok")
+        },
+        run: function () { return api("/api/advance", {}); }
+      };
+    }
+    if (s === "ARCHIVED_AND_DISMISSED") return { label: t("act_done"), disabled: true };
+
+    var danger = s === "FREE_DISCUSSION";
+    return {
+      label: t("act_next") + (danger ? "" : "：" + nextLabel),
+      confirm: danger
+        ? {
+            title: t("cf_archive_title"),
+            sub: t("cf_archive_sub"),
+            ok: t("cf_archive_ok"),
+            danger: true
+          }
+        : {
+            title: t("cf_advance_title", { stage: nextLabel }),
+            sub: t("cf_advance_sub", { cur: curLabel }),
+            ok: t("cf_advance_ok")
+          },
+      run: function () {
+        return danger
+          ? api("/api/advance", { target_stage: "ARCHIVED_AND_DISMISSED" })
+          : api("/api/advance", {});
+      }
+    };
+  }
+
+  function renderBar() {
+    var idx = meta.stage_index, total = meta.stages.length;
+    $("stepChip").textContent = "STEP " + (idx + 1) + " / " + total;
+    $("stageTitle").textContent = stageName(state.stage);
+
+    var sub = "";
+    if (state.stage === "TIMEKEEPER_ELECTION") {
+      var e = meta.election;
+      sub = e.closed
+        ? t("sub_election_closed")
+        : t("sub_election_open", { spoke: e.spoken, total: e.candidates.length });
+    } else if (state.stage === "ROUND_ROBIN") {
+      var cur = state.current_speaker_id ? state.participants[state.current_speaker_id] : null;
+      sub = cur ? t("sub_round_cur", { name: cur.name }) : t("sub_round_done");
+    } else {
+      sub = (STAGE_DESC[LANG] || STAGE_DESC.zh)[state.stage] || meta.stage_hint;
+    }
+    $("stageSub").textContent = sub;
+
+    var act = stageAction();
+    var btn = $("btnMain");
+    btn.textContent = act.label;
+    btn.disabled = !!act.disabled;
+    btn.onclick = async function () {
+      if (act.disabled) return;
+      if (act.confirm) {
+        var ok = await confirmAction(act.confirm);
+        if (!ok) return;
+      }
+      try { await act.run(); await tick(); } catch (err) {}
+    };
+
+    // 宣讲阶段把发言框放大：宣讲稿本来就长
+    var big = state.stage === "HOST_BRIEFING" || state.stage === "FREE_DISCUSSION";
+    $("composer").classList.toggle("big", big);
+    $("input").placeholder = big ? t("ph_brief") : t("ph_host");
+  }
+
+  /* -------------------------- 宫格 -------------------------- */
+  function renderTiles() {
+    var list = Object.values(state.participants);
+    var sig = JSON.stringify(list) + "|" + state.stage + "|" + state.current_speaker_id;
+    if (sig === tileSig) return;
+    tileSig = sig;
+
+    var box = $("grid");
+    box.innerHTML = "";
+
+    if (!list.length) {
+      var tip = document.createElement("div");
+      tip.className = "grid-empty";
+      tip.innerHTML = esc(t("empty_tile")) + "<br><span>" + esc(t("empty_hint")) + "</span>";
+      box.appendChild(tip);
+      return;
+    }
+
+    list.slice()
+      .sort(function (a, b) {
+        return String(a.checkin_time || "9").localeCompare(String(b.checkin_time || "9"));
+      })
+      .forEach(function (p, i) {
+        var tile = document.createElement("div");
+        tile.className = "tile" + (p.connected ? " online" : " offline");
+        if (p.status === "speaking" && state.stage !== "TIMEKEEPER_ELECTION") tile.className += " speaking";
+
+        var ava = document.createElement("div");
+        ava.className = "ava";
+        if (p.avatar) {
+          ava.style.backgroundImage = "url('" + p.avatar.replace(/'/g, "%27") + "')";
+        } else {
+          var hue = hueOf(p.id, i);
+          ava.style.color = "hsl(" + hue + ", 45%, 40%)";
+          ava.style.backgroundColor = "hsl(" + hue + ", 45%, 94%)";
+          ava.textContent = (p.name || "?").slice(0, 1);
+        }
+        tile.appendChild(ava);
+
+        var nm = document.createElement("div");
+        nm.className = "nm";
+        nm.textContent = p.name;
+        tile.appendChild(nm);
+
+        var st = document.createElement("div");
+        st.className = "stt";
+        var dot = document.createElement("span");
+        dot.className = "dot";
+        st.appendChild(dot);
+        var label = statusName(p.status);
+        if (state.stage === "TIMEKEEPER_ELECTION" && p.status === "speaking") {
+          label = LANG === "en" ? "Pitched" : "已争取";
+        }
+        st.appendChild(document.createTextNode(label));
+        tile.appendChild(st);
+
+        if (p.is_timekeeper) {
+          var b = document.createElement("div");
+          b.className = "badge-tk";
+          b.textContent = t("tk_badge");
+          tile.appendChild(b);
+        }
+
+        // 竞选阶段显示宣言；其它阶段给正在发言的人显示最近一句
+        var said = null;
+        if (state.stage === "TIMEKEEPER_ELECTION") {
+          said = p.election_statement || "";
+        } else if (p.status === "speaking") {
+          for (var k = state.messages.length - 1; k >= 0; k--) {
+            var m = state.messages[k];
+            if (m.sender_id === p.id && m.role_type === "candidate") { said = m.content; break; }
+          }
+        }
+        if (said) {
+          var s = document.createElement("div");
+          s.className = "said";
+          s.textContent = said;
+          tile.appendChild(s);
+        }
+
+        tile.addEventListener("click", function () { onTile(p); });
+        box.appendChild(tile);
+      });
+  }
+
+  function onTile(p) {
+    if (state.stage === "TIMEKEEPER_ELECTION" && p.connected && !p.is_timekeeper) {
+      api("/api/timekeeper", { participant_id: p.id }).then(function () {
+        toast(p.name + " 担任本场计时员");
+        return tick();
+      }).catch(function () {});
+      return;
+    }
+    personId = p.id;
+    switchTab("person");
+  }
+
+  /* -------------------------- 右侧面板 -------------------------- */
+  function switchTab(tab) {
+    curTab = tab;
+    Array.prototype.forEach.call(document.querySelectorAll(".dock button[data-tab]"), function (b) {
+      b.classList.toggle("on", b.dataset.tab === tab);
+    });
+    $("composer").style.display = tab === "chat" ? "flex" : "none";
+    $("sideBack").style.display = tab === "person" ? "grid" : "none";
+    renderSide();
+  }
+
+  function renderSide() {
+    if (!state) return;
+    var body = $("sideBody");
+    var title = $("sideTitle");
+
+    if (curTab === "chat") {
+      title.textContent = t("side_chat", { n: state.messages.length });
+      body.innerHTML = '<div class="chat" id="chat"></div>';
+      renderedMsgs = 0;
+      renderChat();
+      return;
+    }
+
+    if (curTab === "members") {
+      title.textContent = t("side_members");
+      var list = Object.values(state.participants);
+      var html = "";
+      list.forEach(function (p, i) {
+        var hue = hueOf(p.id, i);
+        var avaStyle = p.avatar
+          ? "background-image:url('" + p.avatar.replace(/'/g, "%27") + "')"
+          : "background-color:hsl(" + hue + ",45%,94%);color:hsl(" + hue + ",45%,40%)";
+        html += '<div class="member" data-pid="' + esc(p.id) + '">'
+          + '<div class="ava" style="' + avaStyle + '">' + (p.avatar ? "" : esc((p.name || "?")[0])) + "</div>"
+          + '<div class="info"><div class="nm">' + esc(p.name) + "</div>"
+          + '<div class="sub">' + esc(statusName(p.status))
+          + (p.connected ? "" : (LANG === "en" ? " · offline" : " · 离线")) + "</div></div>"
+          + (p.is_timekeeper ? '<div class="tk">⏱</div>' : "")
+          + "</div>";
+      });
+      body.innerHTML = html || '<div class="empty-tip" style="color:var(--text-3)">' + esc(t("no_person")) + "</div>";
+      Array.prototype.forEach.call(body.querySelectorAll(".member"), function (el) {
+        el.addEventListener("click", function () {
+          personId = el.dataset.pid;
+          switchTab("person");
+        });
+      });
+      return;
+    }
+
+    if (curTab === "person") {
+      var p = state.participants[personId];
+      if (!p) { switchTab("members"); return; }
+      title.textContent = p.name;
+      var hue2 = hueOf(p.id, 0);
+      body.innerHTML =
+        '<div class="row" style="gap:12px;">'
+        + '<div class="ava-big" id="avaBig"></div>'
+        + '<div style="min-width:0">'
+        + '<div style="font-size:14px;font-weight:600">' + esc(p.name) + "</div>"
+        + '<div style="font-size:11.5px;color:var(--text-3)">'
+        + esc(statusName(p.status))
+        + (p.connected ? (LANG === "en" ? " · connected" : " · 已连线") : (LANG === "en" ? " · offline" : " · 离线"))
+        + "</div></div></div>"
+        + '<div class="lbl">' + esc(t("avatar")) + "</div>"
+        + '<div class="row">'
+        + '<input type="file" id="avaFile" accept="image/*" style="display:none">'
+        + '<button class="ghost" id="btnAvaPick">' + esc(t("upload")) + "</button>"
+        + '<button class="ghost" id="btnAvaClear">' + esc(t("reset_avatar")) + "</button></div>"
+        + '<div class="lbl">' + esc(t("nickname")) + "</div>"
+        + '<div class="row"><input type="text" id="nameInput" maxlength="24">'
+        + '<button class="primary" id="btnRename" style="padding:6px 12px">' + esc(t("save")) + "</button></div>"
+        + '<div class="lbl">' + esc(t("info")) + "</div>"
+        + '<pre class="box" id="pInfo"></pre>'
+        + (p.election_statement
+            ? '<div class="lbl">' + (LANG === "en" ? "Pitch" : "竞选宣言") + '</div><div class="box">'
+              + esc(p.election_statement) + "</div>"
+            : "")
+        + editorBlock({ id: "edResume", label: t("resume_label"), height: 170, placeholder: t("resume_ph") });
+
+      var big = $("avaBig");
+      if (p.avatar) big.style.backgroundImage = "url('" + p.avatar.replace(/'/g, "%27") + "')";
+      else {
+        big.style.color = "hsl(" + hue2 + ",45%,40%)";
+        big.style.backgroundColor = "hsl(" + hue2 + ",45%,94%)";
+        big.textContent = (p.name || "?")[0];
+      }
+      $("nameInput").value = p.name;
+      $("pInfo").textContent = LANG === "en"
+        ? "Connection: " + (p.connected ? "online" : "offline") + "\n"
+          + "Checked in: " + (p.checkin_time || "—") + "\n"
+          + "Timekeeper: " + (p.is_timekeeper ? "yes" : "no")
+        : "连通性：" + (p.connected ? "已连线" : "离线") + "\n"
+          + "签到时间：" + (p.checkin_time || "—") + "\n"
+          + "计时员：" + (p.is_timekeeper ? "是" : "否");
+      $("pInfo").style.whiteSpace = "pre-wrap";
+
+      $("btnAvaPick").addEventListener("click", function () { $("avaFile").click(); });
+      $("avaFile").addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        pickImage(f, async function (dataUrl) {
+          if (!dataUrl) return;
+          try {
+            await api("/api/participant/avatar", { participant_id: p.id, avatar: dataUrl });
+            toast(LANG === "en" ? "Avatar updated" : "头像已更新");
+            await tick();
+            renderSide();
+          } catch (err) {}
+        });
+      });
+      $("btnAvaClear").addEventListener("click", async function () {
+        try {
+          await api("/api/participant/avatar", { participant_id: p.id, avatar: "" });
+          await tick();
+          renderSide();
+        } catch (err) {}
+      });
+      $("btnRename").addEventListener("click", async function () {
+        var v = $("nameInput").value.trim();
+        if (!v) return;
+        try {
+          await api("/api/participant/rename", { participant_id: p.id, name: v });
+          toast(LANG === "en" ? "Name updated" : "昵称已更新");
+          await tick();
+          renderSide();
+        } catch (err) {}
+      });
+
+      bindEditor({
+        id: "edResume",
+        draftKey: "mgi-draft-resume-" + p.id,
+        value: p.resume,
+        label: t("resume_label"),
+        save: function (v) { return api("/api/resume", { participant_id: p.id, resume: v }); }
+      });
+      return;
+    }
+
+    if (curTab === "brief") {
+      title.textContent = t("side_brief");
+      body.innerHTML =
+        editorBlock({
+          id: "edMaterial",
+          label: t("material_label"),
+          height: 200,
+          placeholder: t("material_ph")
+        })
+        + editorBlock({
+          id: "edNorms",
+          label: t("norms_label"),
+          height: 170,
+          placeholder: t("norms_ph")
+        });
+
+      bindEditor({
+        id: "edMaterial",
+        draftKey: "mgi-draft-material",
+        value: state.material,
+        label: t("material_label"),
+        save: function (v) { return api("/api/material", { material: v }); }
+      });
+      bindEditor({
+        id: "edNorms",
+        draftKey: "mgi-draft-norms",
+        value: state.writing_norms,
+        label: t("norms_label"),
+        save: function (v) { return api("/api/norms", { writing_norms: v }); }
+      });
+      return;
+    }
+
+    if (curTab === "notes") {
+      title.textContent = t("side_notes");
+      var ps = Object.values(state.participants);
+      if (!ps.length) {
+        body.innerHTML = '<div style="color:var(--text-3);font-size:12px">' + esc(t("no_person")) + "</div>";
+        return;
+      }
+      var onlyReading = state.stage !== "READING_AND_THINKING";
+      var h = onlyReading
+        ? '<div class="draft-tag" style="display:block;margin-bottom:8px;">' + esc(t("draft_note")) + "</div>"
+        : "";
+      ps.forEach(function (p) {
+        var nid = "edNote_" + p.id;
+        h += '<details class="note-item"><summary><span>' + esc(p.name) + "</span>"
+          + '<span class="tag">'
+          + (p.thought_notes
+              ? p.thought_notes.length + (LANG === "en" ? " chars" : " 字")
+              : (LANG === "en" ? "none" : "未记录"))
+          + "</span></summary>"
+          + '<div style="padding:2px 10px 10px">'
+          + '<textarea id="' + nid + '" style="height:110px" placeholder="'
+          + esc(LANG === "en" ? "Key numbers / real disagreements / your first call…"
+                             : "读题笔记：关键数字、实质分歧、初步判断…") + '"></textarea>'
+          + '<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">'
+          + '<button class="primary" data-save="' + nid + '" style="padding:5px 12px">' + esc(t("save")) + "</button>"
+          + '<button class="ghost" data-imp="' + nid + '">' + esc(t("import_btn")) + "</button>"
+          + '<button class="ghost" data-clr="' + nid + '">' + esc(t("drop_draft")) + "</button>"
+          + '<input type="file" id="f_' + nid + '" accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none">'
+          + '<span class="draft-tag" id="t_' + nid + '">—</span>'
+          + "</div></div></details>";
+      });
+      body.innerHTML = h;
+      ps.forEach(function (p) {
+        var nid = "edNote_" + p.id;
+        bindEditor({
+          id: nid,
+          draftKey: "mgi-draft-notes-" + p.id,
+          value: p.thought_notes,
+          label: p.name + " 的笔记",
+          save: function (v) { return api("/api/thought", { participant_id: p.id, notes: v }); }
+        });
+      });
+      return;
+    }
+
+    if (curTab === "prompt") {
+      title.textContent = "当前下发提示词";
+      body.innerHTML = '<pre class="box mono" id="pb"></pre>';
+      $("pb").textContent = meta.prompt.text;
+      return;
+    }
+
+    if (curTab === "archive") {
+      title.textContent = t("side_archive");
+      body.innerHTML =
+        '<div class="lbl">' + esc(t("archive_file")) + "</div>"
+        + '<div class="arch" id="ap"></div>'
+        + '<div class="row" style="margin-top:12px">'
+        + '<button class="primary" id="btnArchive" style="padding:6px 14px">' + esc(t("export_now")) + "</button>"
+        + '<button class="ghost" id="btnArchiveGo">' + esc(t("export_go")) + "</button></div>";
+      $("ap").textContent = state.archive_file_path || t("archive_none");
+      $("btnArchive").addEventListener("click", async function () {
+        var ok = await confirmAction({
+          title: LANG === "en" ? "Export an archive now?" : "现在导出归档？",
+          sub: LANG === "en"
+            ? "Writes a Markdown record to records/. The session continues."
+            : "将写出 Markdown 记录至 records/，会议状态保持不变。",
+          ok: LANG === "en" ? "Export" : "导出"
+        });
+        if (!ok) return;
+        try {
+          var r = await api("/api/archive", {});
+          toast(t("toast_archived", { path: r.archive_file_path }));
+          await tick();
+          renderSide();
+        } catch (e) {}
+      });
+      $("btnArchiveGo").addEventListener("click", async function () {
+        var ok = await confirmAction({
+          title: t("cf_archive_title"),
+          sub: t("cf_archive_sub"),
+          ok: t("cf_archive_ok"),
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          var r = await api("/api/advance", { target_stage: "ARCHIVED_AND_DISMISSED" });
+          toast(t("toast_archived", { path: r.archived }));
+          await tick();
+          renderSide();
+        } catch (e) {}
+      });
+      return;
+    }
+  }
+
+  function renderChat() {
+    var chat = $("chat");
+    if (!chat) return;
+    var msgs = state.messages;
+    if (msgs.length < renderedMsgs) { chat.innerHTML = ""; renderedMsgs = 0; }
+    var body = $("sideBody");
+    var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 120;
+
+    for (var i = renderedMsgs; i < msgs.length; i++) {
+      var m = msgs[i];
+      var wrap = document.createElement("div");
+      var cls = m.role_type === "host" ? "host" : m.role_type === "system" ? "system"
+              : m.role_type === "timekeeper" ? "timekeeper" : "candidate";
+      wrap.className = "msg " + cls;
+
+      if (m.role_type !== "system") {
+        var who = document.createElement("div");
+        who.className = "who";
+        who.appendChild(document.createTextNode(m.sender_name));
+        if (m.role_type === "candidate") {
+          var role = document.createElement("span");
+          role.className = "role";
+          role.textContent = LANG === "en" ? "Candidate" : "候选人";
+          who.appendChild(role);
+        }
+        var tm = document.createElement("span");
+        tm.textContent = String(m.timestamp || "").slice(-8);
+        who.appendChild(tm);
+        wrap.appendChild(who);
+      }
+
+      var b = document.createElement("div");
+      b.className = "bubble";
+      b.textContent = m.content;
+      wrap.appendChild(b);
+      chat.appendChild(wrap);
+    }
+    renderedMsgs = msgs.length;
+    if (nearBottom) body.scrollTop = body.scrollHeight;
+  }
+
+  /* -------------------------- 轮询 -------------------------- */
+  async function tick() {
+    try {
+      var r = await fetch("/api/state", {
+      cache: "no-store",
+      headers: { "X-Host-Token": HOST_TOKEN }
+    });
+      var data = await r.json();
+      state = data.state;
+      meta = data.meta;
+      $("net").classList.remove("off");
+      $("netText").textContent = t("connected");
+
+      renderHeader();
+      renderBar();
+      renderTiles();
+
+      if (curTab === "chat") renderChat();
+      else if (curTab === "prompt" && $("pb")) $("pb").textContent = meta.prompt.text;
+      else if (curTab === "person") renderSide();
+    } catch (e) {
+      $("net").classList.add("off");
+      $("netText").textContent = t("disconnected");
+    }
+  }
+
+  /* -------------------------- 事件 -------------------------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".dock button[data-tab]"), function (b) {
+    b.addEventListener("click", function () { switchTab(b.dataset.tab); });
+  });
+
+  $("sideBack").addEventListener("click", function () { switchTab("members"); });
+
+  async function send() {
+    var box = $("input");
+    var v = box.value.trim();
+    if (!v) return;
+    try {
+      await api("/api/host", { content: v, role_type: "host" });
+      box.value = "";
+      await tick();
+      var body = $("sideBody");
+      body.scrollTop = body.scrollHeight;
+    } catch (e) {}
+  }
+  $("btnSend").addEventListener("click", send);
+  $("input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+
+  function openSettings() {
+    $("tElection").value = state.timer.election_seconds;
+    $("tReading").value = state.timer.reading_seconds;
+    $("tRound").value = state.timer.round_robin_seconds;
+    $("tFree").value = state.timer.free_discussion_seconds;
+    $("tAuto").checked = !!state.timer.auto_advance;
+    $("sheet").classList.add("on");
+  }
+  $("btnSettings").addEventListener("click", openSettings);
+  $("btnSettings2").addEventListener("click", openSettings);
+  $("btnCloseSheet").addEventListener("click", function () { $("sheet").classList.remove("on"); });
+  $("sheet").addEventListener("click", function (e) {
+    if (e.target === $("sheet")) $("sheet").classList.remove("on");
+  });
+
+  $("btnTimer").addEventListener("click", async function () {
+    try {
+      await api("/api/timer", {
+        election_seconds: Number($("tElection").value || 0),
+        reading_seconds: Number($("tReading").value || 0),
+        round_robin_seconds: Number($("tRound").value || 0),
+        free_discussion_seconds: Number($("tFree").value || 0),
+        auto_advance: $("tAuto").checked
+      });
+      toast(LANG === "en" ? "Settings applied" : "设置已应用");
+      $("sheet").classList.remove("on");
+      await tick();
+    } catch (e) {}
+  });
+
+  $("btnReset").addEventListener("click", async function () {
+    var ok = await confirmAction({
+      title: t("cf_reset_title"),
+      sub: t("cf_reset_sub"),
+      ok: t("cf_reset_ok"),
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await api("/api/reset", {});
+      $("sheet").classList.remove("on");
+      toast(t("toast_reset"));
+      await tick();
+    } catch (e) {}
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") $("sheet").classList.remove("on");
+  });
+
+  (async function boot() {
+    await tick();
+    switchTab("chat");
+    applyLang(LANG);
+  })();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
