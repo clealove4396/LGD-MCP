@@ -2,4 +2,5 @@ fastapi>=0.110
 uvicorn[standard]>=0.27
 pydantic>=2.6
 # 官方 MCP SDK：FastMCP + SSE / Streamable HTTP 传输
-mcp>=1.9,<3
+# mcp 2.x 将 FastMCP 更名为 MCPServer，当前代码按 1.x 的 mcp.server.fastmcp 编写
+mcp>=1.9,<2

@@ -1,4 +1,6 @@
-﻿# LGD-MCP
+# LGD-MCP
+
+**中文** | [English](README_EN.md)
 
 基于 MCP 协议的无领导小组讨论（Leaderless Group Discussion）模拟会议室。
 
@@ -15,6 +17,7 @@
 ## 目录
 
 - [快速开始](#快速开始)
+- [Docker 部署](#docker-部署)
 - [主持人操作](#主持人操作)
 - [Agent 接入](#agent-接入)
 - [阶段说明](#阶段说明)
@@ -45,8 +48,38 @@ python -m uvicorn main:app --host 127.0.0.1 --port <端口>
 
 启动时自行指定端口，并保持 Agent 侧配置中的 URL 一致。
 
-> 依赖版本：`requirements.txt` 锁定 `mcp>=1.9,<3`。mcp 2.x 将 FastMCP 更名为 MCPServer，
-> 若 import 报找不到 `mcp.server.fastmcp`，安装 `mcp<2`。
+> 依赖版本：`requirements.txt` 锁定 `mcp>=1.9,<2`。mcp 2.x 将 FastMCP 更名为 `MCPServer`，
+> 当前代码按 1.x 的 `mcp.server.fastmcp` 编写，暂不兼容 2.x。
+
+### Docker 部署
+
+仓库已带 `Dockerfile`、`.dockerignore` 与 `compose.yaml`，容器内以非 root 用户运行，默认监听 `0.0.0.0:8787`。
+
+```bash
+docker build -t lgd-mcp:0.3.0 .
+
+docker run -d --name lgd-mcp \
+  -p 8787:8787 \
+  -v lgd-records:/app/records \
+  --restart unless-stopped \
+  lgd-mcp:0.3.0
+
+# 或者直接使用 Compose
+docker compose up -d --build
+```
+
+验证：
+
+```bash
+curl http://127.0.0.1:8787/mcp/health
+# {"mounted":true,"name":"LGD-MCP","sse_endpoint":"/sse","streamable_http_endpoint":"/mcp",...}
+```
+
+- 主持人页面：<http://127.0.0.1:8787/>；Agent 不在本机时，把配置里的地址换成宿主机 IP。
+- 会议室状态只保存在内存里，**容器重启即清空**；归档的 Markdown 写入 `/app/records`，已挂到命名卷 `lgd-records` 持久化。
+- 想关掉 MCP、只留主持人页面：加 `-e MGI_DISABLE_MCP=1`。
+- 主持人令牌每次启动随机生成并注入页面，无需配置；重启后旧令牌失效。
+- 不想用 Docker 也可以按上面的 `pip install -r requirements.txt` 方式在本机运行。
 
 ---
 
@@ -353,6 +386,9 @@ python agent_driver.py --id agent-3 --name "候选人C" --misbehave   # 故意�
 
 ```
 LGD-MCP/
+├── Dockerfile           # 容器镜像：非 root、8787 端口、内置健康检查
+├── compose.yaml         # 一条命令起服务，记录卷持久化
+├── .dockerignore        # 挡住 .git / .venv / .vendor / 运行期记录等
 ├── main.py              # FastAPI：状态机、场控 API、倒计时、归档、MCP 挂载、鉴权
 ├── mcp_server.py        # FastMCP：2 资源 + 1 提示词 + 8 工具
 ├── models.py            # 阶段枚举、Participant / TimerConfig / Message / RoomState
@@ -364,6 +400,8 @@ LGD-MCP/
 ├── mcp_check_http.py    # Streamable HTTP 连通性测试
 ├── records/             # 归档产物
 ├── requirements.txt
+├── README.md            # 中文说明
+├── README_EN.md         # English README
 └── LICENSE
 ```
 

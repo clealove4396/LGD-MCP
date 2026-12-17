@@ -1,0 +1,16 @@
+services:
+  lgd-mcp:
+    build:
+      context: .
+    image: lgd-mcp:0.3.0
+    ports:
+      - "8787:8787"
+    environment:
+      MGI_DISABLE_MCP: "${MGI_DISABLE_MCP:-0}"
+    volumes:
+      - lgd-records:/app/records
+    restart: unless-stopped
+    init: true
+
+volumes:
+  lgd-records:
